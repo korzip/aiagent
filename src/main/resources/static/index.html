@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Console</title>
+    <style>
+        :root {
+            --bg: #f4efe5;
+            --bg-accent: #eadcc5;
+            --panel: rgba(255, 250, 242, 0.88);
+            --panel-strong: #fffaf2;
+            --text: #1f1a14;
+            --muted: #6d6459;
+            --line: rgba(96, 73, 42, 0.18);
+            --brand: #a94f2d;
+            --brand-dark: #7b341b;
+            --brand-soft: rgba(169, 79, 45, 0.12);
+            --success: #2f6b4f;
+            --danger: #8a2f2f;
+            --shadow: 0 24px 70px rgba(70, 45, 15, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.7), transparent 30%),
+                radial-gradient(circle at bottom right, rgba(169, 79, 45, 0.16), transparent 30%),
+                linear-gradient(135deg, var(--bg) 0%, var(--bg-accent) 100%);
+        }
+
+        .shell {
+            width: min(1180px, calc(100vw - 32px));
+            margin: 32px auto;
+            display: grid;
+            grid-template-columns: 320px minmax(0, 1fr);
+            gap: 20px;
+        }
+
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            background: var(--panel);
+            backdrop-filter: blur(14px);
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .badge {
+            display: inline-flex;
+            width: fit-content;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .lead {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        input,
+        textarea,
+        button {
+            font: inherit;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.82);
+            color: var(--text);
+            padding: 14px 16px;
+            transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: rgba(169, 79, 45, 0.5);
+            box-shadow: 0 0 0 4px rgba(169, 79, 45, 0.12);
+        }
+
+        textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        .actions,
+        .quick-actions {
+            display: grid;
+            gap: 10px;
+        }
+
+        .button-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 16px;
+            padding: 13px 16px;
+            cursor: pointer;
+            transition: transform 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+            transform: none;
+        }
+
+        .primary {
+            background: linear-gradient(135deg, var(--brand) 0%, #c96c43 100%);
+            color: #fff8f2;
+            box-shadow: 0 12px 30px rgba(169, 79, 45, 0.26);
+        }
+
+        .secondary {
+            background: rgba(255, 255, 255, 0.8);
+            color: var(--text);
+            border: 1px solid var(--line);
+        }
+
+        .ghost {
+            background: transparent;
+            color: var(--brand-dark);
+            border: 1px dashed rgba(169, 79, 45, 0.4);
+        }
+
+        .main {
+            min-height: 720px;
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+            overflow: hidden;
+        }
+
+        .hero {
+            padding: 28px 28px 18px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 16px;
+        }
+
+        .hero h2 {
+            margin: 0;
+            font-size: 26px;
+            letter-spacing: -0.03em;
+        }
+
+        .hero p {
+            margin: 8px 0 0;
+            color: var(--muted);
+        }
+
+        .status {
+            min-width: 220px;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.76);
+            border: 1px solid var(--line);
+            color: var(--muted);
+            line-height: 1.5;
+            white-space: pre-line;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+            min-height: 0;
+        }
+
+        .transcript {
+            padding: 22px 24px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow: auto;
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 120px);
+        }
+
+        .empty {
+            padding: 22px;
+            border: 1px dashed var(--line);
+            border-radius: 18px;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.46);
+        }
+
+        .bubble {
+            max-width: min(80%, 760px);
+            padding: 16px 18px;
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.84);
+            box-shadow: 0 10px 24px rgba(70, 45, 15, 0.08);
+            animation: rise 180ms ease-out;
+        }
+
+        .bubble.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, rgba(169, 79, 45, 0.14), rgba(255, 255, 255, 0.9));
+        }
+
+        .bubble.assistant {
+            align-self: flex-start;
+        }
+
+        .bubble.system {
+            align-self: center;
+            background: rgba(255, 245, 235, 0.95);
+        }
+
+        .bubble-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .bubble pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font: inherit;
+            line-height: 1.65;
+        }
+
+        .sidepanel {
+            border-left: 1px solid var(--line);
+            background: rgba(255, 252, 246, 0.82);
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+            min-height: 0;
+        }
+
+        .side-section {
+            padding: 22px 24px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .side-section h3 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+        }
+
+        .side-section p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .response-box,
+        .history-box {
+            min-height: 120px;
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.78);
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.55;
+            overflow: auto;
+        }
+
+        .response-box.error {
+            color: var(--danger);
+            border-color: rgba(138, 47, 47, 0.28);
+            background: rgba(255, 242, 242, 0.85);
+        }
+
+        .response-box.success {
+            color: var(--success);
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.78);
+            color: var(--muted);
+            cursor: pointer;
+            transition: border-color 160ms ease, transform 160ms ease;
+        }
+
+        .chip:hover {
+            transform: translateY(-1px);
+            border-color: rgba(169, 79, 45, 0.35);
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 980px) {
+            .shell {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidepanel {
+                border-left: 0;
+                border-top: 1px solid var(--line);
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <aside class="panel sidebar">
+        <div class="badge">Local Test Console</div>
+        <div>
+            <h1>AI Agent</h1>
+            <p class="lead">Fast manual test console for the Spring Boot chat API and weather tool flow.</p>
+        </div>
+
+        <div class="field">
+            <label for="conversationId">Conversation ID</label>
+            <input id="conversationId" type="text" value="demo" autocomplete="off">
+        </div>
+
+        <div class="field">
+            <label for="message">Message</label>
+            <textarea id="message">What is the weather in Seoul right now?</textarea>
+        </div>
+
+        <div class="actions">
+            <button id="sendButton" class="primary" type="button">Send Chat Request</button>
+            <div class="button-row">
+                <button id="historyButton" class="secondary" type="button">Load History</button>
+                <button id="clearButton" class="secondary" type="button">Clear Conversation</button>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <div class="field">
+                <label>Quick Prompts</label>
+                <div class="chips">
+                    <button class="chip" type="button" data-prompt="What is the weather in Seoul right now?">Seoul Weather</button>
+                    <button class="chip" type="button" data-prompt="What is the weather in Busan right now?">Busan Weather</button>
+                    <button class="chip" type="button" data-prompt="37 곱하기 12를 계산해줘">Math Test</button>
+                    <button class="chip" type="button" data-prompt="지금 서버 기준 현재 시간을 알려줘">Time Test</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="panel main">
+        <section class="hero">
+            <div>
+                <h2>Conversation Runner</h2>
+                <p>Check answer text, raw JSON, and saved conversation history in one place.</p>
+            </div>
+            <div id="statusBox" class="status">Ready
+API: /api/chat</div>
+        </section>
+
+        <section class="content">
+            <div id="transcript" class="transcript">
+                <div class="empty">No requests yet. Send a message from the left panel to build the transcript.</div>
+            </div>
+
+            <div class="sidepanel">
+                <section class="side-section">
+                    <h3>Last Response</h3>
+                    <div id="responseBox" class="response-box">No response yet.</div>
+                </section>
+
+                <section class="side-section">
+                    <h3>Conversation Snapshot</h3>
+                    <div id="historyBox" class="history-box">History not loaded.</div>
+                </section>
+
+                <section class="side-section">
+                    <h3>How To Use</h3>
+                    <p>1. Set a conversationId. 2. Send a message. 3. Load or clear history when needed.</p>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    const conversationIdInput = document.getElementById("conversationId");
+    const messageInput = document.getElementById("message");
+    const sendButton = document.getElementById("sendButton");
+    const historyButton = document.getElementById("historyButton");
+    const clearButton = document.getElementById("clearButton");
+    const transcript = document.getElementById("transcript");
+    const responseBox = document.getElementById("responseBox");
+    const historyBox = document.getElementById("historyBox");
+    const statusBox = document.getElementById("statusBox");
+
+    function setStatus(title, detail) {
+        statusBox.textContent = `${title}\n${detail}`;
+    }
+
+    function setBusy(isBusy) {
+        sendButton.disabled = isBusy;
+        historyButton.disabled = isBusy;
+        clearButton.disabled = isBusy;
+    }
+
+    function ensureTranscriptStarted() {
+        const empty = transcript.querySelector(".empty");
+        if (empty) {
+            empty.remove();
+        }
+    }
+
+    function appendBubble(role, content) {
+        ensureTranscriptStarted();
+
+        const wrapper = document.createElement("article");
+        wrapper.className = `bubble ${role}`;
+
+        const head = document.createElement("div");
+        head.className = "bubble-head";
+        const label = document.createElement("strong");
+        label.textContent = role;
+        const timestamp = document.createElement("span");
+        timestamp.textContent = new Date().toLocaleTimeString();
+        head.append(label, timestamp);
+
+        const body = document.createElement("pre");
+        body.textContent = content;
+
+        wrapper.append(head, body);
+        transcript.append(wrapper);
+        transcript.scrollTop = transcript.scrollHeight;
+    }
+
+    function formatJson(value) {
+        return JSON.stringify(value, null, 2);
+    }
+
+    async function parseResponse(response) {
+        const text = await response.text();
+        try {
+            return text ? JSON.parse(text) : {};
+        } catch {
+            return { raw: text };
+        }
+    }
+
+    async function loadHistory() {
+        const conversationId = conversationIdInput.value.trim();
+        if (!conversationId) {
+            setStatus("Validation Error", "conversationId is required.");
+            return;
+        }
+
+        setBusy(true);
+        setStatus("Loading", `Fetching history for ${conversationId}`);
+        try {
+            const response = await fetch(`/api/chat/conversations/${encodeURIComponent(conversationId)}`);
+            const body = await parseResponse(response);
+
+            if (!response.ok) {
+                throw new Error(body.message || formatJson(body));
+            }
+
+            historyBox.textContent = Array.isArray(body) && body.length > 0 ? formatJson(body) : "[]";
+            responseBox.className = "response-box";
+            setStatus("History Loaded", `${conversationId} has ${Array.isArray(body) ? body.length : 0} stored messages.`);
+        } catch (error) {
+            historyBox.textContent = String(error.message || error);
+            setStatus("History Failed", String(error.message || error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function sendChat() {
+        const conversationId = conversationIdInput.value.trim();
+        const message = messageInput.value.trim();
+
+        if (!conversationId || !message) {
+            setStatus("Validation Error", "conversationId and message are both required.");
+            return;
+        }
+
+        appendBubble("user", message);
+        setBusy(true);
+        setStatus("Request In Flight", `POST /api/chat for ${conversationId}`);
+
+        try {
+            const response = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ conversationId, message })
+            });
+            const body = await parseResponse(response);
+
+            responseBox.textContent = formatJson(body);
+            responseBox.className = `response-box ${response.ok ? "success" : "error"}`;
+
+            if (!response.ok) {
+                throw new Error(body.message || formatJson(body));
+            }
+
+            appendBubble("assistant", body.answer || "(empty answer)");
+            setStatus("Request Complete", `storedMessages=${body.storedMessages}`);
+            await loadHistory();
+        } catch (error) {
+            appendBubble("system", String(error.message || error));
+            setStatus("Request Failed", String(error.message || error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function clearConversation() {
+        const conversationId = conversationIdInput.value.trim();
+        if (!conversationId) {
+            setStatus("Validation Error", "conversationId is required.");
+            return;
+        }
+
+        setBusy(true);
+        setStatus("Clearing", `DELETE /api/chat/conversations/${conversationId}`);
+        try {
+            const response = await fetch(`/api/chat/conversations/${encodeURIComponent(conversationId)}`, {
+                method: "DELETE"
+            });
+            const body = await parseResponse(response);
+
+            responseBox.textContent = formatJson(body);
+            responseBox.className = `response-box ${response.ok ? "success" : "error"}`;
+
+            if (!response.ok) {
+                throw new Error(body.message || formatJson(body));
+            }
+
+            transcript.innerHTML = '<div class="empty">Conversation cleared. Send a new request.</div>';
+            historyBox.textContent = "[]";
+            setStatus("Conversation Cleared", conversationId);
+        } catch (error) {
+            setStatus("Clear Failed", String(error.message || error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    document.querySelectorAll("[data-prompt]").forEach((button) => {
+        button.addEventListener("click", () => {
+            messageInput.value = button.dataset.prompt;
+            messageInput.focus();
+        });
+    });
+
+    sendButton.addEventListener("click", sendChat);
+    historyButton.addEventListener("click", loadHistory);
+    clearButton.addEventListener("click", clearConversation);
+    messageInput.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+            sendChat();
+        }
+    });
+</script>
+</body>
+</html>

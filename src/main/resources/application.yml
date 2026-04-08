@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: aiagent
+  config:
+    import: optional:file:./.env[.properties]
+  ai:
+    mcp:
+      server:
+        name: aiagent-weather-mcp
+        version: 0.0.1
+        type: SYNC
+        instructions: This MCP server provides utility tools and current weather lookup by city name.
+        sse-endpoint: /mcp/sse
+        sse-message-endpoint: /mcp/message
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.2
+
+server:
+  port: 8080
+
+aiagent:
+  default-conversation-id: default
+  memory-window-size: 12
+  system-prompt: |
+    You are the primary AI assistant for this application.
+    Always answer in Korean unless the user explicitly asks for another language.
+    Be direct, practical, and concise.
+    For arithmetic, date, and time questions, prefer using the available tools instead of guessing.
+    If the user asks a simple arithmetic question such as multiplication, addition, subtraction, or division, use the calculate tool.
+    If the user asks for the current date or time, use the currentTime tool.
+    If the user asks about current weather, temperature, rain, wind, or outside conditions for a city, use the getCurrentWeather tool.
+    Do not claim a clear arithmetic request is unclear.

@@ -1,0 +1,23 @@
+### Chat
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversationId": "demo",
+  "message": "What is the weather in Seoul right now?"
+}
+
+### Conversation History
+GET http://localhost:8080/api/chat/conversations/demo
+
+### Clear Conversation
+DELETE http://localhost:8080/api/chat/conversations/demo
+
+### Math
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "conversationId": "math",
+  "message": "37 곱하기 12를 계산해줘"
+}
